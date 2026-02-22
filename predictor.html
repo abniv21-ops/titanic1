@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Titanic Survival Predictor | متنبئ النجاة من تيتانيك</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --text: #fff;
+            --text-secondary: rgba(255, 255, 255, 0.7);
+            --card-bg: rgba(255, 255, 255, 0.08);
+            --card-border: rgba(255, 255, 255, 0.12);
+            --input-bg: rgba(255, 255, 255, 0.1);
+            --input-border: rgba(255, 255, 255, 0.2);
+            --accent: #4a90d9;
+        }
+
+        html[data-theme="light"] {
+            --text: #1a1a2e;
+            --text-secondary: rgba(0, 0, 0, 0.6);
+            --card-bg: rgba(255, 255, 255, 0.75);
+            --card-border: rgba(0, 0, 0, 0.08);
+            --input-bg: rgba(255, 255, 255, 0.8);
+            --input-border: rgba(0, 0, 0, 0.12);
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        body.dark {
+            background-image: url("./images/night2.jpg");
+        }
+
+        body.light {
+            background-image: url("./images/day3.jpg");
+        }
+
+        /* Overlay */
+        .page-overlay {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(180deg,
+                rgba(0, 10, 20, 0.4) 0%,
+                rgba(0, 20, 40, 0.6) 100%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        body.light .page-overlay {
+            background: linear-gradient(180deg,
+                rgba(255, 255, 255, 0.2) 0%,
+                rgba(200, 220, 255, 0.3) 100%);
+        }
+
+        /* Header */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1000;
+            background: linear-gradient(180deg,
+                rgba(0, 0, 0, 0.3) 0%,
+                transparent 100%);
+        }
+
+        body.light .header {
+            background: linear-gradient(180deg,
+                rgba(255, 255, 255, 0.5) 0%,
+                transparent 100%);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: auto;
+            opacity: 0.9;
+        }
+
+        .logo-text {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--text);
+            letter-spacing: 2px;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* Control Buttons */
+        .control-btn {
+            height: 44px;
+            display: inline-flex;
+            align-items: center;
+            padding: 0 16px;
+            gap: 10px;
+            border-radius: 12px;
+            background: rgba(255,255,255,.1);
+            border: 1px solid rgba(255,255,255,.15);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            cursor: pointer;
+            color: var(--text);
+            font-weight: 600;
+            font-size: 13px;
+            transition: all .3s ease;
+        }
+
+        body.light .control-btn {
+            background: rgba(255,255,255,.6);
+            border-color: rgba(0,0,0,.08);
+        }
+
+        .control-btn:hover {
+            background: rgba(255,255,255,.18);
+            transform: translateY(-1px);
+        }
+
+        body.light .control-btn:hover {
+            background: rgba(255,255,255,.8);
+        }
+
+        .control-btn svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .ship-body { fill: #6a4528; }
+        .ship-deck { fill: #b07a4a; }
+        .ship-chimney { fill: #4a2f1a; }
+
+        .ship-light {
+            fill: #ffd27d;
+            opacity: .25;
+            transition: .3s ease;
+        }
+
+        html[data-theme="dark"] .ship-light {
+            opacity: 1;
+            filter: drop-shadow(0 0 4px rgba(255,210,125,.9));
+        }
+
+        /* Language Toggle */
+        .lang-toggle {
+            display: flex;
+            align-items: center;
+            padding: 4px;
+            gap: 2px;
+            border-radius: 12px;
+            background: rgba(255,255,255,.1);
+            border: 1px solid rgba(255,255,255,.15);
+            backdrop-filter: blur(12px);
+        }
+
+        body.light .lang-toggle {
+            background: rgba(255,255,255,.6);
+            border-color: rgba(0,0,0,.08);
+        }
+
+        .lang-btn {
+            height: 36px;
+            padding: 0 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: none;
+            background: transparent;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all .3s ease;
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 12px;
+            letter-spacing: 0.5px;
+        }
+
+        .lang-btn.active {
+            background: rgba(255,255,255,.2);
+            color: var(--text);
+        }
+
+        body.light .lang-btn.active {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        .lang-btn:hover:not(.active) {
+            background: rgba(255,255,255,.1);
+        }
+
+        .lang-btn img {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        /* Main Content */
+        .main-content {
+            position: relative;
+            z-index: 1;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 120px 20px 40px;
+        }
+
+        /* Form Card */
+        .predictor-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--card-border);
+            border-radius: 28px;
+            padding: 45px;
+            width: 100%;
+            max-width: 520px;
+            animation: fadeInUp 0.8s ease;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Card Header */
+        .card-header {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+
+        .card-icon {
+            width: 70px;
+            height: auto;
+            margin-bottom: 20px;
+            filter: drop-shadow(0 8px 20px rgba(0,0,0,.3));
+        }
+
+        .card-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 10px;
+            letter-spacing: 1px;
+        }
+
+        .card-subtitle {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        /* Form Styles */
+        .form-group {
+            margin-bottom: 22px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 10px;
+            letter-spacing: 0.5px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .form-input,
+        .form-select {
+            width: 100%;
+            padding: 14px 18px;
+            font-size: 1rem;
+            font-family: 'Inter', sans-serif;
+            color: var(--text);
+            background: var(--input-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 14px;
+            outline: none;
+            transition: all 0.3s ease;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+        }
+
+        .form-input::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .form-input:focus,
+        .form-select:focus {
+            background: rgba(255,255,255,.15);
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(74, 144, 217, 0.2);
+        }
+
+        body.light .form-input:focus,
+        body.light .form-select:focus {
+            background: rgba(255,255,255,.95);
+        }
+
+        .form-select {
+            cursor: pointer;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23888' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 16px center;
+            padding-right: 40px;
+        }
+
+        .form-select option {
+            background: #1a1a2e;
+            color: #fff;
+            padding: 10px;
+        }
+
+        body.light .form-select option {
+            background: #fff;
+            color: #333;
+        }
+
+        /* Submit Button */
+        .submit-btn {
+            width: 100%;
+            padding: 18px;
+            margin-top: 10px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            font-family: 'Inter', sans-serif;
+            color: #fff;
+            background: linear-gradient(135deg, #1e90ff 0%, #1565c0 100%);
+            border: none;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 8px 30px rgba(30, 144, 255, 0.4);
+            letter-spacing: 0.5px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .submit-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg,
+                transparent,
+                rgba(255,255,255,0.2),
+                transparent);
+            transition: left 0.5s ease;
+        }
+
+        .submit-btn:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 40px rgba(30, 144, 255, 0.5);
+        }
+
+        .submit-btn:hover::before {
+            left: 100%;
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Back Link */
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 25px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: color 0.3s ease;
+        }
+
+        .back-link:hover {
+            color: var(--text);
+        }
+
+        .back-link svg {
+            width: 16px;
+            height: 16px;
+            transition: transform 0.3s ease;
+        }
+
+        .back-link:hover svg {
+            transform: translateX(-4px);
+        }
+
+        [dir="rtl"] .back-link svg {
+            transform: scaleX(-1);
+        }
+
+        [dir="rtl"] .back-link:hover svg {
+            transform: scaleX(-1) translateX(-4px);
+        }
+
+        /* ===== Loading Animation ===== */
+        .loading-overlay {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(180deg,
+                #0a0a15 0%,
+                #0d1a2d 30%,
+                #1a3a5c 70%,
+                #0d2840 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.5s, visibility 0.5s;
+            overflow: hidden;
+        }
+
+        .loading-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        body.light .loading-overlay {
+            background: linear-gradient(180deg,
+                #87CEEB 0%,
+                #B0E0E6 30%,
+                #4682B4 70%,
+                #1E90FF 100%);
+        }
+
+        .stars {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 60%;
+            background-image:
+                radial-gradient(2px 2px at 20px 30px, #fff, transparent),
+                radial-gradient(2px 2px at 40px 70px, rgba(255,255,255,0.8), transparent),
+                radial-gradient(1px 1px at 90px 40px, #fff, transparent),
+                radial-gradient(2px 2px at 130px 80px, rgba(255,255,255,0.9), transparent),
+                radial-gradient(1px 1px at 160px 20px, #fff, transparent),
+                radial-gradient(2px 2px at 200px 60px, rgba(255,255,255,0.7), transparent),
+                radial-gradient(1px 1px at 250px 10px, #fff, transparent),
+                radial-gradient(2px 2px at 300px 50px, rgba(255,255,255,0.8), transparent);
+            background-size: 320px 100px;
+            animation: twinkle 4s ease-in-out infinite;
+        }
+
+        body.light .stars {
+            opacity: 0;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .moon {
+            position: absolute;
+            top: 10%;
+            right: 15%;
+            width: 50px;
+            height: 50px;
+            background: radial-gradient(circle at 30% 30%,
+                #fffde7 0%,
+                #ffd54f 50%,
+                #ffb300 100%);
+            border-radius: 50%;
+            box-shadow: 0 0 40px rgba(255, 215, 0, 0.4);
+        }
+
+        body.light .moon {
+            background: radial-gradient(circle at 40% 40%, #fff9c4, #fff59d);
+            box-shadow: 0 0 60px rgba(255, 249, 196, 0.8);
+        }
+
+        .ocean-scene {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 40%;
+            overflow: hidden;
+        }
+
+        .ocean-layer {
+            position: absolute;
+            bottom: 0;
+            left: -100%;
+            width: 300%;
+            height: 100%;
+        }
+
+        .ocean-layer-1 {
+            background: linear-gradient(180deg,
+                transparent 0%,
+                rgba(10, 50, 80, 0.9) 20%,
+                #0a2540 100%);
+            animation: oceanMove 8s linear infinite;
+        }
+
+        body.light .ocean-layer-1 {
+            background: linear-gradient(180deg,
+                transparent 0%,
+                rgba(30, 144, 255, 0.7) 20%,
+                #1565C0 100%);
+        }
+
+        @keyframes oceanMove {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(33.33%); }
+        }
+
+        .titanic-container {
+            position: relative;
+            z-index: 10;
+            margin-bottom: 40px;
+        }
+
+        .titanic-ship {
+            width: 250px;
+            height: auto;
+            animation: shipRock 4s ease-in-out infinite;
+            filter: drop-shadow(0 15px 30px rgba(0,0,0,.5));
+        }
+
+        @keyframes shipRock {
+            0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+            50% { transform: translateY(-10px) rotate(1.5deg); }
+        }
+
+        .smoke-container {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 50px;
+        }
+
+        .smoke {
+            position: absolute;
+            bottom: 0;
+            border-radius: 50%;
+            background: radial-gradient(circle,
+                rgba(180,180,180,0.7) 0%,
+                rgba(150,150,150,0.3) 50%,
+                transparent 70%);
+            animation: smokeRise 3s ease-out infinite;
+        }
+
+        .smoke:nth-child(1) { left: 25%; animation-delay: 0s; }
+        .smoke:nth-child(2) { left: 45%; animation-delay: 0.6s; }
+        .smoke:nth-child(3) { left: 65%; animation-delay: 1.2s; }
+
+        @keyframes smokeRise {
+            0% {
+                width: 12px;
+                height: 12px;
+                opacity: 0.8;
+                transform: translateY(0) scale(1);
+            }
+            100% {
+                width: 35px;
+                height: 35px;
+                opacity: 0;
+                transform: translateY(-60px) translateX(15px) scale(1.5);
+            }
+        }
+
+        .loading-text {
+            position: relative;
+            z-index: 10;
+            font-family: 'Playfair Display', serif;
+            font-size: 1.4rem;
+            font-weight: 500;
+            color: #e8f4f8;
+            text-align: center;
+            letter-spacing: 1px;
+        }
+
+        body.light .loading-text {
+            color: #fff;
+            text-shadow: 0 2px 10px rgba(0,0,0,.2);
+        }
+
+        .loading-dots span {
+            animation: dotPulse 1.4s infinite;
+            opacity: 0;
+        }
+
+        .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes dotPulse {
+            0%, 80%, 100% { opacity: 0; }
+            40% { opacity: 1; }
+        }
+
+        .loading-progress {
+            position: relative;
+            z-index: 10;
+            width: 220px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 2px;
+            margin-top: 25px;
+            overflow: hidden;
+        }
+
+        .loading-progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #4a90d9, #1e90ff);
+            border-radius: 2px;
+            transition: width 0.1s linear;
+        }
+
+        .loading-subtitle {
+            position: relative;
+            z-index: 10;
+            margin-top: 15px;
+            font-size: 0.85rem;
+            color: rgba(255,255,255,0.5);
+            font-style: italic;
+        }
+
+        /* ===== Result Modal ===== */
+        .result-modal {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.5s, visibility 0.5s;
+        }
+
+        .result-modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .result-modal-backdrop {
+            position: absolute;
+            inset: 0;
+        }
+
+        .result-modal.survived-scene .result-modal-backdrop {
+            background: linear-gradient(180deg,
+                #1a237e 0%,
+                #303f9f 20%,
+                #ff7043 50%,
+                #ffab91 70%,
+                #64b5f6 100%);
+            animation: sunriseGlow 3s ease-out forwards;
+        }
+
+        @keyframes sunriseGlow {
+            0% { filter: brightness(0.3); }
+            100% { filter: brightness(1); }
+        }
+
+        .result-modal.not-survived-scene .result-modal-backdrop {
+            background: linear-gradient(180deg,
+                #000a12 0%,
+                #001529 30%,
+                #002040 60%,
+                #001a33 100%);
+        }
+
+        .light-rays {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, rgba(255,200,100,0.3) 0%, transparent 50%);
+            opacity: 0;
+            display: none;
+        }
+
+        .result-modal.survived-scene .light-rays {
+            display: block;
+            animation: raysAppear 2s ease-out 0.5s forwards;
+        }
+
+        @keyframes raysAppear {
+            0% { opacity: 0; }
+            100% { opacity: 1; }
+        }
+
+        .underwater-particles {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none;
+            display: none;
+        }
+
+        .result-modal.not-survived-scene .underwater-particles {
+            display: block;
+        }
+
+        .particle {
+            position: absolute;
+            background: rgba(255,255,255,0.1);
+            border-radius: 50%;
+        }
+
+        .result-modal-content {
+            position: relative;
+            width: 90%;
+            max-width: 440px;
+            padding: 45px 35px;
+            border-radius: 28px;
+            text-align: center;
+            transform: scale(0.8) translateY(40px);
+            transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            overflow: hidden;
+        }
+
+        .result-modal.active .result-modal-content {
+            transform: scale(1) translateY(0);
+        }
+
+        .result-modal-content.survived {
+            background: linear-gradient(135deg,
+                rgba(255, 255, 255, 0.95) 0%,
+                rgba(255, 248, 240, 0.98) 100%);
+            box-shadow: 0 30px 80px rgba(255, 112, 67, 0.3);
+        }
+
+        .result-modal-content.not-survived {
+            background: linear-gradient(135deg,
+                rgba(20, 40, 60, 0.95) 0%,
+                rgba(10, 25, 45, 0.98) 100%);
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+        }
+
+        .result-scene-icon {
+            width: 110px;
+            height: 110px;
+            margin: 0 auto 20px;
+        }
+
+        .lifeboat-scene {
+            animation: lifeboatFloat 3s ease-in-out infinite;
+        }
+
+        @keyframes lifeboatFloat {
+            0%, 100% { transform: translateY(0) rotate(-2deg); }
+            50% { transform: translateY(-8px) rotate(2deg); }
+        }
+
+        .sinking-scene {
+            animation: shipSink 4s ease-in-out infinite;
+        }
+
+        @keyframes shipSink {
+            0%, 100% { transform: translateY(0) rotate(15deg); }
+            50% { transform: translateY(5px) rotate(18deg); }
+        }
+
+        .result-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            animation: fadeSlideUp 0.6s ease 0.3s both;
+        }
+
+        .survived .result-title {
+            background: linear-gradient(135deg, #ff6f00, #ff8f00);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .not-survived .result-title {
+            color: #e3f2fd;
+        }
+
+        .result-subtitle {
+            font-size: 1rem;
+            margin-bottom: 20px;
+            animation: fadeSlideUp 0.6s ease 0.4s both;
+        }
+
+        .survived .result-subtitle {
+            color: #5d4037;
+        }
+
+        .not-survived .result-subtitle {
+            color: rgba(200, 220, 240, 0.7);
+        }
+
+        .result-probability {
+            font-family: 'Playfair Display', serif;
+            font-size: 3.5rem;
+            font-weight: 800;
+            margin: 15px 0;
+            animation: fadeSlideUp 0.6s ease 0.5s both;
+        }
+
+        .result-probability span {
+            font-size: 1.5rem;
+            opacity: 0.7;
+        }
+
+        .survived .result-probability {
+            color: #e65100;
+        }
+
+        .not-survived .result-probability {
+            color: #90caf9;
+        }
+
+        .result-probability-label {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 20px;
+            animation: fadeSlideUp 0.6s ease 0.55s both;
+        }
+
+        .survived .result-probability-label {
+            color: #8d6e63;
+        }
+
+        .not-survived .result-probability-label {
+            color: rgba(144, 202, 249, 0.6);
+        }
+
+        .result-message {
+            font-size: 0.95rem;
+            line-height: 1.7;
+            margin-bottom: 25px;
+            animation: fadeSlideUp 0.6s ease 0.6s both;
+        }
+
+        .survived .result-message {
+            color: #6d4c41;
+        }
+
+        .not-survived .result-message {
+            color: rgba(200, 220, 240, 0.8);
+        }
+
+        @keyframes fadeSlideUp {
+            0% { transform: translateY(20px); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+
+        .result-close-btn {
+            padding: 16px 50px;
+            border: none;
+            border-radius: 14px;
+            font-size: 1rem;
+            font-weight: 700;
+            font-family: 'Inter', sans-serif;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            animation: fadeSlideUp 0.6s ease 0.7s both;
+        }
+
+        .survived .result-close-btn {
+            background: linear-gradient(135deg, #ff6f00, #ff8f00);
+            color: #fff;
+            box-shadow: 0 8px 25px rgba(255, 111, 0, 0.4);
+        }
+
+        .survived .result-close-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(255, 111, 0, 0.5);
+        }
+
+        .not-survived .result-close-btn {
+            background: linear-gradient(135deg, #1565c0, #1976d2);
+            color: #fff;
+            box-shadow: 0 8px 25px rgba(21, 101, 192, 0.4);
+        }
+
+        .not-survived .result-close-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(21, 101, 192, 0.5);
+        }
+
+        .effects-container {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none;
+            border-radius: 28px;
+        }
+
+        .sparkle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: #fff;
+            border-radius: 50%;
+            box-shadow: 0 0 6px 2px rgba(255,200,100,0.8);
+        }
+
+        .survived .sparkle {
+            animation: sparkleFloat 2s ease-in-out infinite;
+        }
+
+        @keyframes sparkleFloat {
+            0%, 100% { transform: translateY(0) scale(1); opacity: 0.8; }
+            50% { transform: translateY(-20px) scale(1.5); opacity: 1; }
+        }
+
+        .bubble {
+            position: absolute;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%,
+                rgba(255,255,255,0.4),
+                rgba(100,180,255,0.2));
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .not-survived .bubble {
+            animation: bubbleFloat 4s ease-in-out infinite;
+        }
+
+        @keyframes bubbleFloat {
+            0% { transform: translateY(100%) scale(0); opacity: 0; }
+            10% { opacity: 0.8; }
+            90% { opacity: 0.6; }
+            100% { transform: translateY(-100%) scale(1); opacity: 0; }
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .header {
+                padding: 16px 20px;
+            }
+
+            .logo-text {
+                display: none;
+            }
+
+            .main-content {
+                padding: 100px 16px 30px;
+            }
+
+            .predictor-card {
+                padding: 30px 24px;
+                border-radius: 24px;
+            }
+
+            .card-title {
+                font-size: 1.6rem;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .control-btn {
+                padding: 0 12px;
+                height: 40px;
+            }
+
+            .lang-btn {
+                padding: 0 10px;
+            }
+
+            .titanic-ship {
+                width: 200px;
+            }
+
+            .result-modal-content {
+                padding: 35px 25px;
+            }
+
+            .result-title {
+                font-size: 1.8rem;
+            }
+
+            .result-probability {
+                font-size: 2.8rem;
+            }
+        }
+
+        /* RTL Support */
+        [dir="rtl"] .form-select {
+            background-position: left 16px center;
+            padding-left: 40px;
+            padding-right: 18px;
+        }
+    </style>
+</head>
+<body class="dark">
+    <!-- Overlay -->
+    <div class="page-overlay"></div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="stars"></div>
+        <div class="moon"></div>
+
+        <div class="titanic-container">
+            <div class="titanic-ship">
+                <div class="smoke-container">
+                    <div class="smoke"></div>
+                    <div class="smoke"></div>
+                    <div class="smoke"></div>
+                </div>
+                <svg viewBox="0 0 280 140" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="hullGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" style="stop-color:#2d2d2d"/>
+                            <stop offset="100%" style="stop-color:#1a1a1a"/>
+                        </linearGradient>
+                    </defs>
+                    <path d="M15 85 L30 70 L250 70 L265 85 L255 115 L25 115 Z" fill="url(#hullGrad)"/>
+                    <path d="M25 95 L255 95 L255 105 L25 105 Z" fill="#8e0000"/>
+                    <rect x="40" y="50" width="200" height="20" rx="2" fill="#3e2723"/>
+                    <rect x="50" y="35" width="180" height="15" rx="2" fill="#4e342e"/>
+                    <rect x="85" y="5" width="22" height="30" rx="2" fill="#1a1a1a"/>
+                    <rect x="85" y="2" width="22" height="5" fill="#d32f2f"/>
+                    <rect x="125" y="5" width="22" height="30" rx="2" fill="#1a1a1a"/>
+                    <rect x="125" y="2" width="22" height="5" fill="#d32f2f"/>
+                    <rect x="165" y="5" width="22" height="30" rx="2" fill="#1a1a1a"/>
+                    <rect x="165" y="2" width="22" height="5" fill="#d32f2f"/>
+                    <circle cx="55" cy="80" r="3" fill="#ffd54f"/>
+                    <circle cx="95" cy="80" r="3" fill="#ffd54f"/>
+                    <circle cx="135" cy="80" r="3" fill="#ffd54f"/>
+                    <circle cx="175" cy="80" r="3" fill="#ffd54f"/>
+                    <circle cx="215" cy="80" r="3" fill="#ffd54f"/>
+                </svg>
+            </div>
+        </div>
+
+        <div class="ocean-scene">
+            <div class="ocean-layer ocean-layer-1"></div>
+        </div>
+
+        <div class="loading-text" data-en="Analyzing passenger data" data-ar="جاري تحليل بيانات الراكب">
+            Analyzing passenger data<span class="loading-dots"><span>.</span><span>.</span><span>.</span></span>
+        </div>
+        <div class="loading-progress">
+            <div id="progressBar" class="loading-progress-bar"></div>
+        </div>
+        <div class="loading-subtitle" data-en="April 14, 1912 - North Atlantic" data-ar="14 أبريل 1912 - شمال الأطلسي">
+            April 14, 1912 - North Atlantic
+        </div>
+    </div>
+
+    <!-- Result Modal -->
+    <div id="resultModal" class="result-modal">
+        <div class="result-modal-backdrop" onclick="closeResultModal()"></div>
+        <div class="light-rays" id="lightRays"></div>
+        <div class="underwater-particles" id="underwaterParticles"></div>
+
+        <div id="resultModalContent" class="result-modal-content">
+            <div class="effects-container" id="effectsContainer"></div>
+            <div class="result-scene-icon" id="resultSceneIcon"></div>
+            <h2 class="result-title" id="resultModalTitle"></h2>
+            <p class="result-subtitle" id="resultModalSubtitle"></p>
+            <div class="result-probability" id="resultModalProb"></div>
+            <p class="result-probability-label" id="resultProbLabel"></p>
+            <p class="result-message" id="resultModalMessage"></p>
+            <button class="result-close-btn" onclick="closeResultModal()" data-en="Try Again" data-ar="حاول مرة أخرى">Try Again</button>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="header">
+        <a href="index.html" class="logo">
+            <svg class="logo-icon" viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg">
+                <path d="M20 70 H170 L150 100 H40 Z" class="ship-body"/>
+                <rect x="60" y="40" width="80" height="25" rx="4" class="ship-deck"/>
+                <rect x="90" y="18" width="20" height="22" rx="3" class="ship-chimney"/>
+                <circle cx="85" cy="78" r="4" class="ship-light"/>
+                <circle cx="105" cy="78" r="4" class="ship-light"/>
+                <circle cx="125" cy="78" r="4" class="ship-light"/>
+            </svg>
+            <span class="logo-text">TITANIC</span>
+        </a>
+
+        <div class="header-controls">
+            <div id="langToggle" class="lang-toggle">
+                <button class="lang-btn en active" type="button">
+                    <img src="./images/us.png" alt="EN">
+                    <span>EN</span>
+                </button>
+                <button class="lang-btn ar" type="button">
+                    <img src="./images/qa.png" alt="AR">
+                    <span>AR</span>
+                </button>
+            </div>
+
+            <button id="themeToggle" class="control-btn" type="button">
+                <svg viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M20 70 H170 L150 100 H40 Z" class="ship-body"/>
+                    <rect x="60" y="40" width="80" height="25" rx="4" class="ship-deck"/>
+                    <rect x="90" y="18" width="20" height="22" rx="3" class="ship-chimney"/>
+                    <circle cx="85" cy="78" r="4" class="ship-light"/>
+                    <circle cx="105" cy="78" r="4" class="ship-light"/>
+                    <circle cx="125" cy="78" r="4" class="ship-light"/>
+                </svg>
+                <span class="theme-text">Dark</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="predictor-card">
+            <div class="card-header">
+                <svg class="card-icon" viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M20 70 H170 L150 100 H40 Z" class="ship-body"/>
+                    <rect x="60" y="40" width="80" height="25" rx="4" class="ship-deck"/>
+                    <rect x="90" y="18" width="20" height="22" rx="3" class="ship-chimney"/>
+                    <circle cx="85" cy="78" r="4" class="ship-light"/>
+                    <circle cx="105" cy="78" r="4" class="ship-light"/>
+                    <circle cx="125" cy="78" r="4" class="ship-light"/>
+                </svg>
+                <h1 class="card-title" data-en="Survival Predictor" data-ar="متنبئ النجاة">Survival Predictor</h1>
+                <p class="card-subtitle" data-en="Enter passenger details to discover your fate aboard the Titanic" data-ar="أدخل بيانات الراكب لاكتشاف مصيرك على متن تيتانيك">Enter passenger details to discover your fate aboard the Titanic</p>
+            </div>
+
+            <form id="predictForm" onsubmit="predict(event)">
+                <div class="form-group">
+                    <label class="form-label" data-en="Passenger Class" data-ar="درجة الراكب">Passenger Class</label>
+                    <select id="pclass" name="pclass" class="form-select" required>
+                        <option value="3" data-en="Third Class (Economy)" data-ar="الدرجة الثالثة (الاقتصادية)">Third Class (Economy)</option>
+                        <option value="2" data-en="Second Class (Business)" data-ar="الدرجة الثانية (رجال الأعمال)">Second Class (Business)</option>
+                        <option value="1" data-en="First Class (Luxury)" data-ar="الدرجة الأولى (الفاخرة)">First Class (Luxury)</option>
+                    </select>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" data-en="Sex" data-ar="الجنس">Sex</label>
+                        <select id="sex" name="sex" class="form-select" required>
+                            <option value="male" data-en="Male" data-ar="ذكر">Male</option>
+                            <option value="female" data-en="Female" data-ar="أنثى">Female</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" data-en="Age" data-ar="العمر">Age</label>
+                        <input type="number" name="age" id="age" class="form-input" min="0" max="100" step="1" placeholder="30" value="30">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" data-en="Siblings / Spouse" data-ar="الأشقاء / الزوج">Siblings / Spouse</label>
+                        <input type="number" name="sibsp" id="sibsp" class="form-input" min="0" max="10" value="0" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" data-en="Parents / Children" data-ar="الوالدين / الأطفال">Parents / Children</label>
+                        <input type="number" name="parch" id="parch" class="form-input" min="0" max="10" value="0" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" data-en="Ticket Fare ($)" data-ar="سعر التذكرة ($)">Ticket Fare ($)</label>
+                        <input type="number" name="fare" id="fare" class="form-input" min="0" step="0.01" placeholder="32" value="32">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" data-en="Port of Embarkation" data-ar="ميناء الصعود">Port of Embarkation</label>
+                        <select id="embarked" name="embarked" class="form-select" required>
+                            <option value="S" data-en="Southampton, UK" data-ar="ساوثهامبتون، بريطانيا">Southampton, UK</option>
+                            <option value="C" data-en="Cherbourg, France" data-ar="شيربورغ، فرنسا">Cherbourg, France</option>
+                            <option value="Q" data-en="Queenstown, Ireland" data-ar="كوينزتاون، إيرلندا">Queenstown, Ireland</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button id="predictBtn" type="submit" class="submit-btn" data-en="Predict My Fate" data-ar="تنبأ بمصيري">
+                    Predict My Fate
+                </button>
+            </form>
+
+            <a href="index.html" class="back-link">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 12H5M12 19l-7-7 7-7"/>
+                </svg>
+                <span data-en="Back to Home" data-ar="العودة للرئيسية">Back to Home</span>
+            </a>
+        </div>
+    </main>
+
+    <script>
+        // Translations
+        const translations = {
+            en: {
+                analyzing: 'Analyzing passenger data',
+                dateLocation: 'April 14, 1912 - North Atlantic',
+                survived: 'You Survived!',
+                notSurvived: 'Did Not Survive',
+                survivedSubtitle: 'You made it to a lifeboat and were rescued at dawn.',
+                notSurvivedSubtitle: 'The icy waters claimed another soul that night.',
+                survivalChance: 'Survival Probability',
+                survivedMessage: 'Against the odds, you secured a place on one of the few lifeboats. As the RMS Carpathia arrived at dawn, you were among the 710 survivors.',
+                notSurvivedMessage: 'Like over 1,500 others that fateful night, the freezing waters proved inescapable. Your story joins those lost on April 15, 1912.',
+                tryAgain: 'Try Again',
+                predict: 'Predict My Fate'
+            },
+            ar: {
+                analyzing: 'جاري تحليل بيانات الراكب',
+                dateLocation: '14 أبريل 1912 - شمال الأطلسي',
+                survived: 'لقد نجوت!',
+                notSurvived: 'لم تنجُ',
+                survivedSubtitle: 'وصلت إلى قارب نجاة وتم إنقاذك عند الفجر.',
+                notSurvivedSubtitle: 'المياه الجليدية أخذت روحًا أخرى تلك الليلة.',
+                survivalChance: 'احتمالية النجاة',
+                survivedMessage: 'رغم الصعاب، حصلت على مكان في أحد قوارب النجاة القليلة. عندما وصلت كارباثيا عند الفجر، كنت من بين 710 ناجين.',
+                notSurvivedMessage: 'مثل أكثر من 1500 آخرين في تلك الليلة، أثبتت المياه المتجمدة أنه لا مفر منها. قصتك تنضم للذين فُقدوا في 15 أبريل 1912.',
+                tryAgain: 'حاول مرة أخرى',
+                predict: 'تنبأ بمصيري'
+            }
+        };
+
+        // Language switching
+        const langToggle = document.getElementById('langToggle');
+        const langEn = langToggle.querySelector('.lang-btn.en');
+        const langAr = langToggle.querySelector('.lang-btn.ar');
+        let currentLang = 'en';
+
+        function updateTexts(lang) {
+            document.querySelectorAll('[data-en][data-ar]').forEach(el => {
+                const text = el.getAttribute('data-' + lang);
+                if (el.classList.contains('loading-text')) {
+                    el.innerHTML = text + '<span class="loading-dots"><span>.</span><span>.</span><span>.</span></span>';
+                } else {
+                    el.textContent = text;
+                }
+            });
+
+            const predictBtn = document.getElementById('predictBtn');
+            if (predictBtn) predictBtn.textContent = translations[lang].predict;
+
+            const loadingSubtitle = document.querySelector('.loading-subtitle');
+            if (loadingSubtitle) loadingSubtitle.textContent = translations[lang].dateLocation;
+        }
+
+        function setLang(lang) {
+            const html = document.documentElement;
+            currentLang = lang;
+
+            if (lang === 'ar') {
+                html.setAttribute('dir', 'rtl');
+                html.setAttribute('lang', 'ar');
+                langEn.classList.remove('active');
+                langAr.classList.add('active');
+            } else {
+                html.setAttribute('dir', 'ltr');
+                html.setAttribute('lang', 'en');
+                langEn.classList.add('active');
+                langAr.classList.remove('active');
+            }
+            updateTexts(lang);
+            localStorage.setItem('titanic-lang', lang);
+        }
+
+        langEn.addEventListener('click', () => setLang('en'));
+        langAr.addEventListener('click', () => setLang('ar'));
+
+        const savedLang = localStorage.getItem('titanic-lang') || 'en';
+        setLang(savedLang);
+
+        // Theme toggle
+        const themeToggle = document.getElementById('themeToggle');
+        const themeText = themeToggle.querySelector('.theme-text');
+        let isDarkTheme = true;
+
+        function setTheme(dark) {
+            isDarkTheme = dark;
+            document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+            document.body.classList.toggle('dark', dark);
+            document.body.classList.toggle('light', !dark);
+            themeText.textContent = dark ? 'Dark' : 'Light';
+            localStorage.setItem('titanic-theme', dark ? 'dark' : 'light');
+        }
+
+        themeToggle.addEventListener('click', () => setTheme(!isDarkTheme));
+
+        const savedTheme = localStorage.getItem('titanic-theme');
+        setTheme(savedTheme !== 'light');
+
+        // Prediction Model
+        function predictSurvival(pclass, sex, age, sibsp, parch, fare, embarked) {
+            let probability = 0.38;
+
+            if (sex === 'female') probability += 0.30;
+            else probability -= 0.18;
+
+            if (pclass === 1) probability += 0.18;
+            else if (pclass === 2) probability += 0.08;
+            else probability -= 0.12;
+
+            if (!age || isNaN(age)) age = 30;
+            if (age < 5) probability += 0.20;
+            else if (age < 12) probability += 0.15;
+            else if (age < 18) probability += 0.08;
+            else if (age > 50 && age <= 65) probability -= 0.05;
+            else if (age > 65) probability -= 0.12;
+
+            const familySize = sibsp + parch;
+            if (familySize === 0) probability -= 0.04;
+            else if (familySize <= 3) probability += 0.05;
+            else probability -= 0.10;
+
+            if (fare > 200) probability += 0.12;
+            else if (fare > 100) probability += 0.08;
+            else if (fare > 50) probability += 0.04;
+            else if (fare < 10) probability -= 0.04;
+
+            if (embarked === 'C') probability += 0.04;
+            else if (embarked === 'Q') probability -= 0.03;
+
+            if (sex === 'female' && pclass === 1) probability += 0.08;
+            if (sex === 'male' && pclass === 3) probability -= 0.08;
+
+            return Math.max(0.03, Math.min(0.97, probability)) * 100;
+        }
+
+        // Loading
+        function showLoading() {
+            const overlay = document.getElementById('loadingOverlay');
+            const progressBar = document.getElementById('progressBar');
+            overlay.classList.add('active');
+            progressBar.style.width = '0%';
+
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += 2;
+                progressBar.style.width = progress + '%';
+                if (progress >= 100) clearInterval(interval);
+            }, 50);
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingOverlay').classList.remove('active');
+        }
+
+        // Effects
+        function createSparkles() {
+            const container = document.getElementById('effectsContainer');
+            container.innerHTML = '';
+            for (let i = 0; i < 12; i++) {
+                const sparkle = document.createElement('div');
+                sparkle.className = 'sparkle';
+                sparkle.style.left = Math.random() * 100 + '%';
+                sparkle.style.top = Math.random() * 100 + '%';
+                sparkle.style.animationDelay = Math.random() * 2 + 's';
+                container.appendChild(sparkle);
+            }
+        }
+
+        function createBubbles() {
+            const container = document.getElementById('effectsContainer');
+            container.innerHTML = '';
+            for (let i = 0; i < 10; i++) {
+                const bubble = document.createElement('div');
+                bubble.className = 'bubble';
+                bubble.style.left = Math.random() * 100 + '%';
+                bubble.style.bottom = '-20px';
+                const size = 8 + Math.random() * 16;
+                bubble.style.width = size + 'px';
+                bubble.style.height = size + 'px';
+                bubble.style.animationDelay = Math.random() * 3 + 's';
+                container.appendChild(bubble);
+            }
+        }
+
+        function createUnderwaterParticles() {
+            const container = document.getElementById('underwaterParticles');
+            container.innerHTML = '';
+            for (let i = 0; i < 20; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.top = Math.random() * 100 + '%';
+                const size = 2 + Math.random() * 4;
+                particle.style.width = size + 'px';
+                particle.style.height = size + 'px';
+                container.appendChild(particle);
+            }
+        }
+
+        function getLifeboatSVG() {
+            return `<svg class="lifeboat-scene" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="60" cy="25" r="18" fill="#fff3e0" opacity="0.9"/>
+                <ellipse cx="60" cy="100" rx="55" ry="12" fill="#1976d2" opacity="0.5"/>
+                <path d="M20 75 Q25 65 60 65 Q95 65 100 75 L95 85 Q60 90 25 85 Z" fill="#8d6e63" stroke="#5d4037" stroke-width="2"/>
+                <circle cx="40" cy="62" r="6" fill="#5d4037"/>
+                <circle cx="60" cy="60" r="7" fill="#4e342e"/>
+                <circle cx="80" cy="62" r="6" fill="#5d4037"/>
+            </svg>`;
+        }
+
+        function getSinkingShipSVG() {
+            return `<svg class="sinking-scene" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+                <g transform="rotate(20 60 60)">
+                    <path d="M15 55 L25 45 L95 45 L105 55 L100 75 L20 75 Z" fill="#212121" opacity="0.9"/>
+                    <rect x="20" y="60" width="80" height="8" fill="#b71c1c" opacity="0.8"/>
+                    <rect x="30" y="35" width="60" height="12" rx="2" fill="#3e2723"/>
+                    <rect x="45" y="20" width="10" height="18" fill="#1a1a1a"/>
+                    <rect x="65" y="22" width="10" height="16" fill="#1a1a1a"/>
+                </g>
+                <ellipse cx="60" cy="85" rx="58" ry="25" fill="url(#waterGrad)" opacity="0.6"/>
+                <circle cx="45" cy="75" r="3" fill="rgba(255,255,255,0.4)"/>
+                <circle cx="70" cy="80" r="2" fill="rgba(255,255,255,0.3)"/>
+            </svg>`;
+        }
+
+        function showResultModal(probability) {
+            const modal = document.getElementById('resultModal');
+            const content = document.getElementById('resultModalContent');
+            const sceneIcon = document.getElementById('resultSceneIcon');
+            const title = document.getElementById('resultModalTitle');
+            const subtitle = document.getElementById('resultModalSubtitle');
+            const prob = document.getElementById('resultModalProb');
+            const probLabel = document.getElementById('resultProbLabel');
+            const message = document.getElementById('resultModalMessage');
+            const closeBtn = content.querySelector('.result-close-btn');
+
+            const survived = probability >= 50;
+            const t = translations[currentLang];
+
+            content.classList.remove('survived', 'not-survived');
+            modal.classList.remove('survived-scene', 'not-survived-scene');
+            content.classList.add(survived ? 'survived' : 'not-survived');
+            modal.classList.add(survived ? 'survived-scene' : 'not-survived-scene');
+
+            sceneIcon.innerHTML = survived ? getLifeboatSVG() : getSinkingShipSVG();
+            title.textContent = survived ? t.survived : t.notSurvived;
+            subtitle.textContent = survived ? t.survivedSubtitle : t.notSurvivedSubtitle;
+            prob.innerHTML = probability.toFixed(1) + '<span>%</span>';
+            probLabel.textContent = t.survivalChance;
+            message.textContent = survived ? t.survivedMessage : t.notSurvivedMessage;
+            closeBtn.textContent = t.tryAgain;
+
+            if (survived) createSparkles();
+            else { createBubbles(); createUnderwaterParticles(); }
+
+            modal.classList.add('active');
+        }
+
+        function closeResultModal() {
+            document.getElementById('resultModal').classList.remove('active');
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeResultModal();
+        });
+
+        document.getElementById('resultModal').addEventListener('click', function(e) {
+            if (e.target === this || e.target.classList.contains('result-modal-backdrop')) {
+                closeResultModal();
+            }
+        });
+
+        // Form submission
+        function predict(event) {
+            event.preventDefault();
+
+            const predictBtn = document.getElementById('predictBtn');
+            const pclass = parseInt(document.getElementById('pclass').value);
+            const sex = document.getElementById('sex').value;
+            const age = parseFloat(document.getElementById('age').value) || 30;
+            const sibsp = parseInt(document.getElementById('sibsp').value) || 0;
+            const parch = parseInt(document.getElementById('parch').value) || 0;
+            const fare = parseFloat(document.getElementById('fare').value) || 32;
+            const embarked = document.getElementById('embarked').value;
+
+            predictBtn.disabled = true;
+            showLoading();
+
+            setTimeout(() => {
+                const probability = predictSurvival(pclass, sex, age, sibsp, parch, fare, embarked);
+                hideLoading();
+                predictBtn.disabled = false;
+                setTimeout(() => showResultModal(probability), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Titanic Survival Predictor | متنبئ النجاة من تيتانيك</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+        }
+        .lang-switch {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .lang-btn {
+            padding: 8px 20px;
+            border: 2px solid #4a90d9;
+            background: white;
+            color: #4a90d9;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        .lang-btn.active {
+            background: #4a90d9;
+            color: white;
+        }
+        .lang-btn:hover {
+            background: #4a90d9;
+            color: white;
+        }
+        h1 {
+            color: #1a1a2e;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 1.8rem;
+        }
+        .subtitle {
+            color: #666;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 0.95rem;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+        }
+        input, select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #4a90d9;
+        }
+        .row {
+            display: flex;
+            gap: 15px;
+        }
+        .row .form-group {
+            flex: 1;
+        }
+        button[type="submit"] {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #4a90d9 0%, #1a5fb4 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        button[type="submit"]:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(74, 144, 217, 0.4);
+        }
+        .error {
+            background: #fee;
+            color: #c00;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .ship-icon {
+            text-align: center;
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+        /* RTL Support */
+        [dir="rtl"] {
+            font-family: 'Segoe UI', Tahoma, 'Arial', sans-serif;
+        }
+        [dir="rtl"] .row {
+            flex-direction: row-reverse;
+        }
+        .en { display: block; }
+        .ar { display: none; }
+        .rtl-mode .en { display: none; }
+        .rtl-mode .ar { display: block; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="lang-switch">
+            <button class="lang-btn active" onclick="setLang('en')">English</button>
+            <button class="lang-btn" onclick="setLang('ar')">العربية</button>
+        </div>
+
+        <div class="ship-icon">🚢</div>
+
+        <h1>
+            <span class="en">Titanic Survival Predictor</span>
+            <span class="ar">متنبئ النجاة من تيتانيك</span>
+        </h1>
+        <p class="subtitle">
+            <span class="en">Enter passenger details to predict survival probability</span>
+            <span class="ar">أدخل بيانات الراكب للتنبؤ باحتمالية النجاة</span>
+        </p>
+
+        {% if error %}
+        <div class="error">{{ error }}</div>
+        {% endif %}
+
+        <form action="/predict" method="POST">
+            <div class="form-group">
+                <label>
+                    <span class="en">Passenger Class</span>
+                    <span class="ar">درجة الراكب</span>
+                </label>
+                <select name="pclass" required>
+                    <option value="1">
+                        <span class="en">1st Class (Upper)</span>
+                        <span class="ar">الدرجة الأولى (العليا)</span>
+                    </option>
+                    <option value="2">
+                        <span class="en">2nd Class (Middle)</span>
+                        <span class="ar">الدرجة الثانية (الوسطى)</span>
+                    </option>
+                    <option value="3" selected>
+                        <span class="en">3rd Class (Lower)</span>
+                        <span class="ar">الدرجة الثالثة (الدنيا)</span>
+                    </option>
+                </select>
+            </div>
+
+            <div class="row">
+                <div class="form-group">
+                    <label>
+                        <span class="en">Sex</span>
+                        <span class="ar">الجنس</span>
+                    </label>
+                    <select name="sex" required>
+                        <option value="male">
+                            <span class="en">Male</span>
+                            <span class="ar">ذكر</span>
+                        </option>
+                        <option value="female">
+                            <span class="en">Female</span>
+                            <span class="ar">أنثى</span>
+                        </option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>
+                        <span class="en">Age</span>
+                        <span class="ar">العمر</span>
+                    </label>
+                    <input type="number" name="age" min="0" max="100" step="0.5" placeholder="25">
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="form-group">
+                    <label>
+                        <span class="en">Siblings/Spouses</span>
+                        <span class="ar">الأشقاء/الأزواج</span>
+                    </label>
+                    <input type="number" name="sibsp" min="0" max="10" value="0" required>
+                </div>
+
+                <div class="form-group">
+                    <label>
+                        <span class="en">Parents/Children</span>
+                        <span class="ar">الوالدين/الأطفال</span>
+                    </label>
+                    <input type="number" name="parch" min="0" max="10" value="0" required>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="form-group">
+                    <label>
+                        <span class="en">Fare ($)</span>
+                        <span class="ar">السعر ($)</span>
+                    </label>
+                    <input type="number" name="fare" min="0" step="0.01" placeholder="32.50">
+                </div>
+
+                <div class="form-group">
+                    <label>
+                        <span class="en">Port of Embarkation</span>
+                        <span class="ar">ميناء الصعود</span>
+                    </label>
+                    <select name="embarked" required>
+                        <option value="S">Southampton | ساوثهامبتون</option>
+                        <option value="C">Cherbourg | شيربورغ</option>
+                        <option value="Q">Queenstown | كوينزتاون</option>
+                    </select>
+                </div>
+            </div>
+
+            <input type="hidden" name="lang" id="langInput" value="en">
+
+            <button type="submit">
+                <span class="en">Predict Survival</span>
+                <span class="ar">توقع النجاة</span>
+            </button>
+        </form>
+    </div>
+
+    <script>
+        function setLang(lang) {
+            const html = document.documentElement;
+            const container = document.querySelector('.container');
+            const buttons = document.querySelectorAll('.lang-btn');
+
+            if (lang === 'ar') {
+                html.setAttribute('dir', 'rtl');
+                html.setAttribute('lang', 'ar');
+                container.classList.add('rtl-mode');
+                buttons[0].classList.remove('active');
+                buttons[1].classList.add('active');
+            } else {
+                html.setAttribute('dir', 'ltr');
+                html.setAttribute('lang', 'en');
+                container.classList.remove('rtl-mode');
+                buttons[0].classList.add('active');
+                buttons[1].classList.remove('active');
+            }
+            document.getElementById('langInput').value = lang;
+            localStorage.setItem('titanic-lang', lang);
+        }
+
+        // Load saved language preference
+        const savedLang = localStorage.getItem('titanic-lang');
+        if (savedLang) {
+            setLang(savedLang);
+        }
+    </script>
+</body>
+</html>
